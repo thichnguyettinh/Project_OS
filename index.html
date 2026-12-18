@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Phân tích, nhận diện hành vi thông qua video</title>
+  <link rel="icon" href="logo/fit210.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="header">
+  <button class="header-menu" id="btnMenu" type="button" aria-label="Menu">
+    <i class="fa-solid fa-bars"></i>
+  </button>
+  <div class="header-brand">
+    <img class="header-logo" src="logo/fit210.png" alt="Khoa CNTT">
+    <div class="header-title">Phân tích, nhận diện hành vi thông qua video</div>
+  </div>
+  <div class="header-right">
+    <div class="header-sys-status" id="headerSysStatus" data-tooltip="Nhấp để xem chi tiết Giám sát hệ thống & Xung đột">
+      <span class="sys-dot"></span>
+      <span id="headerSysText">CPU --% · RAM -- MB</span>
+    </div>
+    <div class="header-clock">
+      <div id="clockTime">--:--:--</div>
+      <div id="clockDate"></div>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <nav class="menu">
+      <a href="#video" class="menu-item active" data-page="video">
+        <span>Phân tích video</span>
+      </a>
+      <a href="#camera" class="menu-item" data-page="camera">
+        <span>Camera realtime</span>
+      </a>
+      <a href="#monitor" class="menu-item" data-page="monitor">
+        <span>Giám sát hệ thống</span>
+      </a>
+      <a href="#chat" class="menu-item" data-page="chat">
+        <span>Chatbot</span>
+      </a>
+      <a href="#settings" class="menu-item" data-page="settings">
+        <span>Cài đặt</span>
+      </a>
+    </nav>
+    <button id="btnOpenConsent" class="sidebar-terms-btn" type="button">
+        Điều khoản & Quyền riêng tư
+      </button>
+    <div class="sidebar-foot">
+      <div class="foot-title"><i class="fa-solid fa-graduation-cap"></i> Nhóm 01 - Hệ điều hành</div>
+      <div class="foot-sub">ĐH Sư phạm TP.HCM (HCMUE)</div>
+    </div>
+  </aside>
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <main class="content">
+
+    <!-- Phân tích video -->
+    <section class="page active" id="page-video">
+      <div class="breadcrumb">Trang chủ <i class="fa-solid fa-angle-right"></i> <span>Phân tích video</span></div>
+      <h1 class="page-title">Phân tích video</h1>
+
+      <!-- Hàng 1: Video đầu vào & Thống kê biểu đồ cột NGANG NHAU (cân đối 2 bên) -->
+      <div class="row row-stretch">
+        <!-- Thẻ 1: Video đầu vào -->
+        <div class="col-6">
+          <div class="card card-video-input">
+            <div class="card-head">
+              <h2>Video đầu vào</h2>
+              <span class="badge-tag" data-tooltip="Hỗ trợ tốt nhất định dạng MP4 và WebM">Khuyên dùng: MP4, WebM</span>
+            </div>
+            <label class="dropzone" id="dropzone">
+              <input type="file" id="videoInput" accept="video/mp4,video/webm,video/quicktime,video/*" hidden multiple>
+              <i class="fa-solid fa-cloud-arrow-up"></i>
+              <div>Kéo thả video vào đây hoặc <b style="color:var(--primary); text-decoration:underline;">chọn video từ máy tính</b></div>
+              Vui lòng tải video có định dạng <b>.MP4, .WebM</b> Tối đa 15MB/video (tối đa 5 video)</small>
+            </label>
+            <video id="videoPreview" controls class="hidden"></video>
+            <div id="videoInfo" class="meta hidden">
+              <span>Tên file <b id="videoName"></b></span>
+              <span>Dung lượng <b id="videoSize"></b></span>
+              <span>Thời lượng <b id="videoDuration"></b></span>
+            </div>
+
+            <!-- Bảng hàng đợi điều phối video (Process Queue & SJF Scheduling) -->
+            <div id="videoQueueCard" class="video-queue-wrap hidden">
+              <div class="queue-head">
+                <span><i class="fa-solid fa-list-check"></i> Danh sách chờ phân tích</span>
+                <span id="queueCountTag" class="text-xs text-muted">0 file</span>
+              </div>
+              <div id="videoQueueList" class="video-queue-list"></div>
+            </div>
+
+            <div class="actions">
+              <button id="btnAnalyze" class="btn btn-primary" type="button" disabled data-tooltip="Bắt đầu gửi video cho AI nhận diện hành vi">
+              Bắt đầu phân tích video
+              </button>
+              <span id="videoStatus" class="status"></span>
+            </div>
+            <p class="text-muted"><i class="fa-solid fa-lightbulb"></i>  Video có dung lượng nhỏ hơn sẽ được ưu tiên gửi đi phân tích trước, giúp bạn tiết kiệm thời gian chờ.</p>
+          </div>
+        </div>
+
+        <!-- Cột bên phải: Gồm 2 thẻ riêng biệt (Mini Monitor ở trên & Thống kê hành vi ở dưới) -->
+        <div class="col-6">
+          <!-- Thẻ 2A: Giám sát phần cứng khi phân tích (Tách riêng ở trên) -->
+          <div class="card card-mini-monitor">
+            <div class="card-head">
+              <h2> Giám sát phần cứng khi phân tích</h2>
+            </div>
+            <div class="mini-metrics-grid mini-grid-4">
+              <div class="mini-metric-item" data-tooltip="Tải vi xử lý CPU thời gian thực">
+                <div class="mini-metric-label"> CPU</div>
+                <div class="mini-metric-val" id="vidMiniCpuVal">--%</div>
+                <div class="mini-metric-bar"><div class="mini-bar-fill" id="vidMiniCpuBar" style="width: 0%"></div></div>
+              </div>
+              <div class="mini-metric-item" data-tooltip="Bộ nhớ RAM Heap đang cấp phát">
+                <div class="mini-metric-label"> RAM Heap</div>
+                <div class="mini-metric-val" id="vidMiniRamVal">-- MB</div>
+                <div class="mini-metric-bar"><div class="mini-bar-fill" id="vidMiniRamBar" style="width: 0%"></div></div>
+              </div>
+              <div class="mini-metric-item" data-tooltip="Tải card đồ họa GPU khi giải mã video">
+                <div class="mini-metric-label"> GPU</div>
+                <div class="mini-metric-val" id="vidMiniGpuVal">--%</div>
+                <div class="mini-metric-bar"><div class="mini-bar-fill success" id="vidMiniGpuBar" style="width: 0%"></div></div>
+              </div>
+              <div class="mini-metric-item" data-tooltip="Tốc độ nạp và đọc file video từ ổ đĩa">
+                <div class="mini-metric-label"> Đọc I/O</div>
+                <div class="mini-metric-val" id="vidMiniDiskVal">350 MB/s</div>
+                <div class="mini-metric-bar"><div class="mini-bar-fill disk" id="vidMiniDiskBar" style="width: 25%"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Thẻ 2B: Thống kê hành vi (Tách riêng ở dưới) -->
+          <div class="card card-video-chart">
+            <div class="card-head">
+              <h2>Thống kê hành vi</h2>
+              <div class="card-tools">
+                <input type="file" id="importInput" accept=".json,application/json" hidden>
+                <button id="btnImport" class="btn btn-outline btn-sm" type="button" data-tooltip="Nhập kết quả từ file JSON đã lưu">
+                  <i class="fa-solid fa-file-import"></i> Nhập JSON
+                </button>
+                <button id="btnDownload" class="btn btn-outline btn-sm" type="button" disabled data-tooltip="Lưu kết quả phân tích thành file JSON">
+                  <i class="fa-solid fa-file-export"></i> Xuất JSON
+                </button>
+              </div>
+            </div>
+
+            <!-- Biểu đồ cột thống kê nhóm hành vi -->
+            <div id="natureChartCard" class="nature-chart-card hidden">
+              <div class="nature-chart-header">
+                <div class="nature-chart-title">
+                  <i class="fa-solid fa-chart-simple"></i>
+                  <span>Tỉ lệ phân bố 4 nhóm hành vi</span>
+                </div>
+                <div id="natureSummaryBadges" class="nature-summary-badges"></div>
+              </div>
+              <div id="natureChartBars" class="nature-bars-grid"></div>
+
+              <!-- Box Đánh giá an ninh chốt mức cao nhất (Security Assessment Box) -->
+              <div id="securityAssessmentBox" class="security-assessment-box normal">
+                <div class="security-assessment-head">
+                  <span class="security-assessment-badge normal" id="assessmentBadge">
+                    <i class="fa-solid fa-shield-halved"></i> Đang tải đánh giá...
+                  </span>
+                  <span class="text-xs text-muted" id="assessmentEventCount">0 hành vi</span>
+                </div>
+                <div class="security-assessment-summary" id="assessmentSummary"></div>
+                <div class="security-assessment-alerts" id="assessmentAlerts"></div>
+              </div>
+            </div>
+
+            <!-- Placeholder hiển thị khi chưa có kết quả phân tích -->
+            <div id="natureChartEmpty" class="chart-empty-box">
+              <div class="empty-icon"><i class="fa-solid fa-chart-simple"></i></div>
+              <div class="empty-text">Chưa có dữ liệu thống kê</div>
+              <p class="empty-sub">Hãy tải video lên và bấm <b>Bắt đầu phân tích video</b> hoặc <b>Nhập JSON</b> để xem biểu đồ thống kê 4 nhóm hành vi:</p>
+              <div class="empty-badges-preview">
+                <span class="mini-tag danger"><i class="fa-solid fa-shield-virus"></i> Nguy hiểm</span>
+                <span class="mini-tag warn"><i class="fa-solid fa-triangle-exclamation"></i> Bất thường</span>
+                <span class="mini-tag success"><i class="fa-solid fa-shield-check"></i> An toàn</span>
+                <span class="mini-tag normal"><i class="fa-solid fa-circle-check"></i> Bình thường</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hàng 2: Bảng chi tiết kết quả nhận diện (Nằm ở phía dưới, toàn chiều rộng dễ nhìn) -->
+      <div class="row">
+        <div class="col-12">
+          <div class="card card-video-table">
+            <div class="card-head">
+              <h2> Bảng chi tiết nhận diện hành động &amp; hành vi</h2>
+            </div>
+
+            <div id="actionPills" class="pills"></div>
+
+            <div class="filter-bar">
+              <div class="search">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input id="filterText" placeholder="Tìm theo người, trang phục, hành động hoặc hành vi...">
+              </div>
+              <div class="filter-select-wrap">
+                <select id="filterNature" class="filter-select" data-tooltip="Lọc danh sách theo nhóm hành vi">
+                  <option value="">Tất cả hành vi</option>
+                  <option value="Nguy hiểm">Nguy hiểm</option>
+                  <option value="Bất thường">Bất thường</option>
+                  <option value="An toàn">An toàn</option>
+                  <option value="Bình thường">Bình thường</option>
+                </select>
+              </div>
+              <button id="btnClearFilter" class="btn btn-outline" type="button" data-tooltip="Đặt lại toàn bộ tìm kiếm & bộ lọc">
+                <i class="fa-solid fa-rotate-left"></i> Đặt lại
+              </button>
+            </div>
+
+            <div class="table-wrap">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th class="w-stt" data-tooltip="Số thứ tự">STT</th>
+                    <th class="w-person" data-tooltip="Người xuất hiện trong video">Người</th>
+                    <th data-tooltip="Đặc điểm nhận diện, trang phục">Đặc điểm</th>
+                    <th data-tooltip="Hành động cụ thể được nhận diện (Đi bộ, Chạy, Té ngã...)">Hành động</th>
+                    <th class="w-nature" data-tooltip="Phân loại hành vi an ninh: Bình thường, An toàn, Bất thường hoặc Nguy hiểm">Hành vi</th>
+                    <th class="w-time" data-tooltip="Khung thời gian diễn ra trong video (bấm để xem ngay)">Thời điểm</th>
+                    <th data-tooltip="Mô tả chi tiết bổ sung">Chi tiết</th>
+                  </tr>
+                </thead>
+                <tbody id="resultBody">
+                  <tr class="empty"><td colspan="7"><i class="fa-regular fa-folder-open"></i>Chưa có dữ liệu phân tích. Hãy tải video lên để bắt đầu!</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="table-foot">
+              <span id="filterCount">Đang hiển thị 0 kết quả</span>
+              <span class="text-muted"><i class="fa-solid fa-circle-play"></i> Bấm vào dòng bất kỳ hoặc mốc thời gian để xem ngay đoạn video tương ứng</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Camera realtime -->
+    <section class="page" id="page-camera">
+      <div class="breadcrumb">Trang chủ <i class="fa-solid fa-angle-right"></i> <span>Camera realtime</span></div>
+      <h1 class="page-title">Camera realtime</h1>
+
+      <!-- Hàng 1: Camera + Thống kê tính chất (cân đối 2 bên như trang Video) -->
+      <div class="row row-stretch">
+        <!-- Thẻ Camera -->
+        <div class="col-5">
+          <div class="card">
+            <div class="card-head">
+              <h2>Camera</h2>
+              <span id="camBadge" class="badge-live hidden"><i class="fa-solid fa-circle"></i> LIVE</span>
+            </div>
+            <video id="camVideo" autoplay muted playsinline></video>
+            <canvas id="camCanvas" hidden></canvas>
+            <div class="actions">
+              <button id="btnCamStart" class="btn btn-primary" type="button" data-tooltip="Bật camera máy tính để nhận diện trực tiếp">
+                <i class="fa-solid fa-play"></i> Bật camera
+              </button>
+              <button id="btnCamStop" class="btn btn-outline" type="button" disabled data-tooltip="Dừng camera">
+                <i class="fa-solid fa-stop"></i> Dừng
+              </button>
+              <label class="inline-field" data-tooltip="Tần suất AI chụp và phân tích khung hình">
+                Chụp mỗi
+                <select id="camInterval">
+                  <option value="2000">2 giây</option>
+                  <option value="3000" selected>3 giây</option>
+                  <option value="5000">5 giây</option>
+                </select>
+              </label>
+            </div>
+            <div id="camStatus" class="status"></div>
+            <p class="text-muted">Cứ vài giây một khung hình được gửi lên AI để nhận diện người và hành vi.</p>
+          </div>
+        </div>
+
+        <!-- Cột bên phải: Gồm 2 thẻ riêng biệt (Mini Monitor ở trên & Thống kê hành vi ở dưới) -->
+        <div class="col-7">
+          <!-- Thẻ Giám sát phần cứng khi quay realtime (Tách riêng ở trên) -->
+          <div class="card card-mini-monitor">
+            <div class="card-head">
+              <h2> Giám sát phần cứng khi quay</h2>
+            </div>
+            <div class="mini-metrics-grid mini-grid-4">
+              <div class="mini-metric-item" data-tooltip="Tải CPU khi nhận diện luồng camera thời gian thực">
+                <div class="mini-metric-label"></i> CPU</div>
+                <div class="mini-metric-val" id="camMiniCpuVal">--%</div>
+                <div class="mini-metric-bar"><div class="mini-bar-fill" id="camMiniCpuBar" style="width: 0%"></div></div>
+              </div>
+              <div class="mini-metric-item" data-tooltip="Bộ nhớ RAM lưu snapshot và lịch sử camera">
+                <div class="mini-metric-label"> RAM Heap</div>
+                <div class="mini-metric-val" id="camMiniRamVal">-- MB</div>
+                <div class="mini-metric-bar"><div class="mini-bar-fill" id="camMiniRamBar" style="width: 0%"></div></div>
+              </div>
+              <div class="mini-metric-item" data-tooltip="Card GPU hỗ trợ luồng webcam và tăng tốc hiển thị">
+                <div class="mini-metric-label"> GPU</div>
+                <div class="mini-metric-val" id="camMiniGpuVal">--%</div>
+                <div class="mini-metric-bar"><div class="mini-bar-fill success" id="camMiniGpuBar" style="width: 0%"></div></div>
+              </div>
+              <div class="mini-metric-item" data-tooltip="Tốc độ khung hình (FPS) mượt mà của hệ thống">
+                <div class="mini-metric-label"> FPS</div>
+                <div class="mini-metric-val" id="camMiniFpsVal">60 FPS</div>
+                <div class="mini-metric-bar"><div class="mini-bar-fill success" id="camMiniFpsBar" style="width: 100%"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Thẻ Thống kê hành vi (Tách riêng ở dưới) -->
+          <div class="card card-video-chart">
+            <div class="card-head">
+              <h2>Thống kê hành vi</h2>
+              <div class="card-tools">
+                <input type="file" id="camImportInput" accept=".json,application/json" hidden>
+                <button id="btnCamImport" class="btn btn-outline btn-sm" type="button" data-tooltip="Nhập nhật ký camera từ file JSON đã lưu">
+                  <i class="fa-solid fa-file-import"></i> Nhập JSON
+                </button>
+                <button id="btnCamDownload" class="btn btn-outline btn-sm" type="button" disabled data-tooltip="Lưu nhật ký camera thành file JSON">
+                  <i class="fa-solid fa-file-export"></i> Xuất JSON
+                </button>
+              </div>
+            </div>
+
+            <!-- Biểu đồ cột thống kê tính chất hành vi -->
+            <div id="camNatureChartCard" class="nature-chart-card hidden">
+              <div class="nature-chart-header">
+                <div class="nature-chart-title">
+                  <i class="fa-solid fa-chart-simple"></i>
+                  <span>Tỉ lệ phân bố 4 nhóm hành vi (realtime)</span>
+                </div>
+                <div id="camNatureSummaryBadges" class="nature-summary-badges"></div>
+              </div>
+              <div id="camNatureChartBars" class="nature-bars-grid"></div>
+
+              <!-- Box Đánh giá an ninh realtime chốt mức cao nhất -->
+              <div id="camSecurityAssessmentBox" class="security-assessment-box normal">
+                <div class="security-assessment-head">
+                  <span class="security-assessment-badge normal" id="camAssessmentBadge">
+                    <i class="fa-solid fa-shield-halved"></i> Đang theo dõi an ninh...
+                  </span>
+                  <span class="text-xs text-muted" id="camAssessmentCount">0 sự kiện</span>
+                </div>
+                <div class="security-assessment-alerts" id="camAssessmentAlerts"></div>
+              </div>
+            </div>
+
+            <!-- Placeholder khi chưa có dữ liệu -->
+            <div id="camNatureChartEmpty" class="chart-empty-box">
+              <div class="empty-icon"><i class="fa-solid fa-chart-simple"></i></div>
+              <div class="empty-text">Chưa có dữ liệu thống kê</div>
+              <p class="empty-sub">Hãy bật camera và để AI nhận diện hoặc <b>Nhập JSON</b> để xem biểu đồ thống kê 4 nhóm hành vi:</p>
+              <div class="empty-badges-preview">
+                <span class="mini-tag danger"><i class="fa-solid fa-shield-virus"></i> Nguy hiểm</span>
+                <span class="mini-tag warn"><i class="fa-solid fa-triangle-exclamation"></i> Bất thường</span>
+                <span class="mini-tag success"><i class="fa-solid fa-shield-check"></i> An toàn</span>
+                <span class="mini-tag normal"><i class="fa-solid fa-circle-check"></i> Bình thường</span>
+              </div>
+            </div>
+
+            <!-- Nhận diện mới nhất -->
+            <div style="margin-top: 12px;">
+              <div class="cam-latest-label"><i class="fa-solid fa-eye"></i> Nhận diện mới nhất &nbsp;<span id="camLatestTime" class="text-muted"></span></div>
+              <div id="camLatest" class="latest">
+                <div class="text-muted">Chưa có dữ liệu</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hàng 2: Nhật ký -->
+      <div class="row">
+        <div class="col-12">
+          <div class="card">
+            <div class="card-head">
+              <h2>Nhật ký</h2>
+              <div class="card-tools">
+                <button id="btnCamClear" class="btn btn-outline btn-sm" type="button" data-tooltip="Xoá toàn bộ lịch sử camera">
+                  <i class="fa-solid fa-trash-can"></i> Xoá nhật ký
+                </button>
+              </div>
+            </div>
+            <div class="filter-bar">
+              <div class="search">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input id="camFilter" placeholder="Tìm theo trang phục, hành vi">
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th class="w-time" data-tooltip="Thời gian AI ghi nhận">Thời gian</th>
+                    <th class="w-thumb-col" data-tooltip="Hình ảnh khung hình camera lúc phát hiện">Ảnh chụp</th>
+                    <th data-tooltip="Đặc điểm người phát hiện">Người</th>
+                    <th data-tooltip="Hành động cụ thể được nhận diện (Đi bộ, Chạy, Đứng...)">Hành động</th>
+                    <th class="w-nature" data-tooltip="Phân loại hành vi an ninh: Bình thường, An toàn, Bất thường hoặc Nguy hiểm">Hành vi</th>
+                  </tr>
+                </thead>
+                <tbody id="camLogBody">
+                  <tr class="empty"><td colspan="5"><i class="fa-regular fa-folder-open"></i>Không có dữ liệu</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Giám sát hệ thống & Kiểm tra xung đột -->
+    <section class="page" id="page-monitor">
+      <div class="breadcrumb">Trang chủ <i class="fa-solid fa-angle-right"></i> <span>Giám sát hệ thống</span></div>
+      <div class="page-title-row">
+        <h1 class="page-title">Giám sát hệ thống & Kiểm tra xung đột</h1>
+        <div class="page-title-actions" style="display:flex; align-items:center; gap:10px;">
+          <span id="osAgentStatusBadge" class="badge-tag" style="background:var(--card-bg, #f1f5f9); border:1px solid #cbd5e1; padding:4px 10px; border-radius:20px; font-size:12px; font-weight:600; cursor:pointer;" data-tooltip="Trạng thái kết nối OS Agent (Windows Task Manager)">
+            <i class="fa-solid fa-circle" id="osAgentDot" style="color:#94a3b8; font-size:9px; margin-right:4px;"></i>
+            <span id="osAgentText">Đang tìm OS Agent...</span>
+          </span>
+          <button id="btnScanConflictMain" class="btn btn-primary btn-sm" type="button" data-tooltip="Quét toàn bộ phần cứng và ứng dụng nền">
+            <i class="fa-solid fa-arrows-rotate"></i> Quét xung đột ngay
+          </button>
+        </div>
+      </div>
+
+      <!-- Nhóm 1: Năng lực tính toán & Đồ họa (CPU, GPU, RAM) - 3 cột cân xứng -->
+      <div class="row-metrics-primary">
+        <!-- Thẻ CPU -->
+        <div class="card card-monitor-stat">
+          <div class="card-head">
+            <h2>Vi xử lý (CPU)</h2>
+            <span class="badge-tag" id="cpuCoresTag">-- Luồng</span>
+          </div>
+          <div class="gauge-display">
+            <div class="gauge-circle" id="cpuGaugeCircle">
+              <div class="gauge-inner">
+                <div class="gauge-val" id="cpuPercentVal">--%</div>
+                <div class="gauge-sub">Mức sử dụng</div>
+              </div>
+            </div>
+          </div>
+          <div class="metric-progress-bar">
+            <div class="metric-progress-fill" id="cpuBarFill" style="width: 0%"></div>
+          </div>
+          <div class="metric-details-list">
+            <div class="metric-detail-row">
+              <span>Độ trễ xử lý (Lag):</span>
+              <b id="cpuLagVal">-- ms</b>
+            </div>
+            <div class="metric-detail-row">
+              <span>Tốc độ khung hình:</span>
+              <b id="cpuFpsVal">-- FPS</b>
+            </div>
+            <div class="metric-detail-row">
+              <span>Trạng thái máy tính:</span>
+              <b id="cpuStatusText" class="text-success">Mượt mà</b>
+            </div>
+          </div>
+        </div>
+
+        <!-- Thẻ GPU / Bộ xử lý đồ họa (Góc nhìn Hệ điều hành & Phần cứng) -->
+        <div class="card card-monitor-stat card-monitor-gpu">
+          <div class="card-head">
+            <h2>Card đồ họa (GPU)</h2>
+            <span class="badge-tag" id="gpuAccelBadge" data-tooltip="Trình duyệt dùng GPU máy tính để tăng tốc phát và dựng video">Tăng tốc 3D</span>
+          </div>
+          <div class="gauge-display">
+            <div class="gauge-circle gpu-circle" id="gpuGaugeCircle">
+              <div class="gauge-inner">
+                <div class="gauge-val" id="gpuScoreVal">--%</div>
+                <div class="gauge-sub" id="gpuScoreSub">Tải GPU ước tính</div>
+              </div>
+            </div>
+          </div>
+          <div class="metric-progress-bar">
+            <div class="metric-progress-fill success" id="gpuBarFill" style="width: 0%"></div>
+          </div>
+          <div class="metric-details-list">
+            <div class="metric-detail-row">
+              <span>Phần cứng GPU:</span>
+              <b id="gpuRendererName" class="val-ellipsis" title="Đang phát hiện...">Đang tải...</b>
+            </div>
+            <div class="metric-detail-row">
+              <span>Trình điều khiển:</span>
+              <b id="gpuAccelText" class="text-success">Hoạt động ổn định</b>
+            </div>
+            <div class="metric-detail-row">
+              <span>Tranh chấp tài nguyên:</span>
+              <b id="gpuStatusText" class="text-success">Không bị chiếm giữ</b>
+            </div>
+          </div>
+          <span id="gpuVendorName" style="display:none"></span>
+          <span id="gpuContextText" style="display:none"></span>
+        </div>
+
+        <!-- Thẻ RAM -->
+        <div class="card card-monitor-stat">
+          <div class="card-head">
+            <h2>Bộ nhớ (RAM)</h2>
+            <span class="badge-tag" id="deviceRamTag">-- GB RAM</span>
+          </div>
+          <div class="gauge-display">
+            <div class="gauge-circle ram-circle" id="ramGaugeCircle">
+              <div class="gauge-inner">
+                <div class="gauge-val" id="ramPercentVal">--%</div>
+                <div class="gauge-sub">Bộ nhớ đang dùng</div>
+              </div>
+            </div>
+          </div>
+          <div class="metric-progress-bar">
+            <div class="metric-progress-fill" id="ramBarFill" style="width: 0%"></div>
+          </div>
+          <div class="metric-details-list">
+            <div class="metric-detail-row">
+              <span>RAM đang sử dụng:</span>
+              <b id="ramUsedVal">-- MB</b>
+            </div>
+            <div class="metric-detail-row">
+              <span>Giới hạn bộ nhớ an toàn:</span>
+              <b id="ramLimitVal">-- MB</b>
+            </div>
+            <div class="metric-detail-row">
+              <span>Tình trạng bộ nhớ:</span>
+              <b id="ramStatusText" class="text-success">Dồi dào, an toàn</b>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Nhóm 2: Băng thông mạng & Tốc độ lưu trữ (Card Mạng, Ổ cứng SSD) - 2 cột rộng rãi -->
+      <div class="row-metrics-secondary">
+        <!-- Thẻ Card Mạng & Băng thông (NIC / Network Interface) -->
+        <div class="card card-monitor-stat card-monitor-wide">
+          <div class="card-head">
+            <h2>Tốc độ mạng (Internet)</h2>
+            <span class="badge-tag" id="netTypeTag">LAN / Wi-Fi</span>
+          </div>
+          <div class="monitor-wide-body">
+            <div class="monitor-wide-gauge-col">
+              <div class="gauge-display">
+                <div class="gauge-circle net-circle" id="netGaugeCircle">
+                  <div class="gauge-inner">
+                    <div class="gauge-val" id="netSpeedVal">-- Mbps</div>
+                    <div class="gauge-sub">Tốc độ tải xuống</div>
+                  </div>
+                </div>
+              </div>
+              <div class="metric-progress-bar">
+                <div class="metric-progress-fill success" id="netBarFill" style="width: 0%"></div>
+              </div>
+            </div>
+            <div class="monitor-wide-details-col">
+              <div class="metric-details-list">
+                <div class="metric-detail-row">
+                  <span data-tooltip="Đo đến Cloudflare CDN — ping thực tế đến server nội địa sẽ thấp hơn">Độ trễ đường truyền (Ping):</span>
+                  <b id="netRttVal">-- ms</b>
+                </div>
+                <div class="metric-detail-row">
+                  <span>Tốc độ đề xuất:</span>
+                  <b>&ge; 15 Mbps (ổn định)</b>
+                </div>
+                <div class="metric-detail-row">
+                  <span data-tooltip="Đo bằng 3 luồng song song đến Cloudflare CDN">Chất lượng kết nối:</span>
+                  <b id="netStatusText" class="text-success">Thông suốt</b>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Thẻ Ổ cứng & Bộ nhớ ngoài (SSD / HDD Storage I/O) -->
+        <div class="card card-monitor-stat card-monitor-wide">
+          <div class="card-head">
+            <h2> Ổ cứng máy tính (SSD)</h2>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <button id="btnBenchDisk" class="btn btn-outline btn-xs" type="button" data-tooltip="Chạy benchmark đọc ghi thực tế trên SSD" style="font-size:11px; padding:3px 9px;">
+                <i class="fa-solid fa-bolt"></i> Đo tốc độ SSD
+              </button>
+              <span class="badge-tag" id="diskTypeTag">SSD Siêu tốc</span>
+            </div>
+          </div>
+          <div class="monitor-wide-body">
+            <div class="monitor-wide-gauge-col">
+              <div class="gauge-display">
+                <div class="gauge-circle disk-circle" id="diskGaugeCircle">
+                  <div class="gauge-inner">
+                    <div class="gauge-val" id="diskPercentVal">-- MB/s</div>
+                    <div class="gauge-sub">Tốc độ đọc file</div>
+                  </div>
+                </div>
+              </div>
+              <div class="metric-progress-bar">
+                <div class="metric-progress-fill disk" id="diskBarFill" style="width: 25%"></div>
+              </div>
+            </div>
+            <div class="monitor-wide-details-col">
+              <div class="metric-details-list">
+                <div class="metric-detail-row">
+                  <span id="diskStorageLabel">Dung lượng ổ đĩa (C:):</span>
+                  <b id="diskQuotaVal">Đang kiểm tra...</b>
+                </div>
+                <div class="metric-detail-row">
+                  <span>Độ trễ tìm file (Seek):</span>
+                  <b id="diskSeekVal">~0.1 ms (Rất nhanh)</b>
+                </div>
+                <div class="metric-detail-row">
+                  <span>Hiệu suất đọc ghi:</span>
+                  <b id="diskIoStatusText" class="text-success">Phản hồi tức thì</b>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Thẻ Kiểm tra Xung đột hệ thống -->
+      <div class="card card-conflict-check">
+        <div class="card-head">
+          <h2>Bảng kiểm tra tương thích &amp; Xung đột ứng dụng trên máy</h2>
+          <div class="card-tools">
+            <span id="conflictScanTime" class="text-muted text-xs">Vừa quét</span>
+          </div>
+        </div>
+
+        <!-- Banner tổng quan -->
+        <div id="conflictMainBanner" class="conflict-banner ok">
+          <div class="conflict-banner-icon"><i class="fa-solid fa-circle-check"></i></div>
+          <div class="conflict-banner-content">
+            <div class="conflict-banner-title" id="conflictBannerTitle">Máy tính sẵn sàng — Không phát hiện xung đột nào</div>
+            <div class="conflict-banner-desc" id="conflictBannerDesc">Camera, Card màn hình, CPU, RAM, Ổ cứng và Mạng đều đang ở trạng thái tốt nhất để chạy ứng dụng.</div>
+          </div>
+        </div>
+
+        <!-- Danh sách 6 module kiểm tra dạng lưới 2 cột cân đối -->
+        <div class="conflict-grid">
+          <!-- Item 1: Camera -->
+          <div class="conflict-item" id="chkCameraItem">
+            <div class="conflict-item-icon"><i class="fa-solid fa-video"></i></div>
+            <div class="conflict-item-body">
+              <div class="conflict-item-head">
+                <span class="conflict-item-title">Xung đột Camera &amp; Webcam</span>
+                <span class="conflict-status-badge ok" id="chkCameraBadge"><i class="fa-solid fa-check"></i> Sẵn sàng</span>
+              </div>
+              <div class="conflict-item-text" id="chkCameraDesc">Không có ứng dụng nào (như Zoom, Google Meet, Teams, Zalo...) đang chiếm camera của bạn.</div>
+            </div>
+          </div>
+
+          <!-- Item 2: GPU -->
+          <div class="conflict-item" id="chkGpuItem">
+            <div class="conflict-item-icon"><i class="fa-solid fa-tv"></i></div>
+            <div class="conflict-item-body">
+              <div class="conflict-item-head">
+                <span class="conflict-item-title">Card đồ họa &amp; Trình điều khiển</span>
+                <span class="conflict-status-badge ok" id="chkGpuBadge"><i class="fa-solid fa-check"></i> Sẵn sàng</span>
+              </div>
+              <div class="conflict-item-text" id="chkGpuDesc">Card đồ họa hoạt động tốt, hỗ trợ tăng tốc phát và giải mã video mượt mà.</div>
+            </div>
+          </div>
+
+          <!-- Item 3: CPU -->
+          <div class="conflict-item" id="chkCpuItem">
+            <div class="conflict-item-icon"><i class="fa-solid fa-microchip"></i></div>
+            <div class="conflict-item-body">
+              <div class="conflict-item-head">
+                <span class="conflict-item-title">Bộ vi xử lý CPU &amp; Ứng dụng ngầm</span>
+                <span class="conflict-status-badge ok" id="chkCpuBadge"><i class="fa-solid fa-check"></i> Phản hồi nhanh</span>
+              </div>
+              <div class="conflict-item-text" id="chkCpuDesc">Máy tính phản hồi nhanh, không có phần mềm ngầm nào gây đơ hoặc giật lag.</div>
+            </div>
+          </div>
+
+          <!-- Item 4: RAM -->
+          <div class="conflict-item" id="chkRamItem">
+            <div class="conflict-item-icon"><i class="fa-solid fa-memory"></i></div>
+            <div class="conflict-item-body">
+              <div class="conflict-item-head">
+                <span class="conflict-item-title">Bộ nhớ RAM máy tính</span>
+                <span class="conflict-status-badge ok" id="chkRamBadge"><i class="fa-solid fa-check"></i> Bộ nhớ an toàn</span>
+              </div>
+              <div class="conflict-item-text" id="chkRamDesc">Dung lượng RAM trống, đủ để mở và phân tích các video độ nét cao.</div>
+            </div>
+          </div>
+
+          <!-- Item 5: API & Mạng -->
+          <div class="conflict-item" id="chkNetItem">
+            <div class="conflict-item-icon"><i class="fa-solid fa-network-wired"></i></div>
+            <div class="conflict-item-body">
+              <div class="conflict-item-head">
+                <span class="conflict-item-title">Kết nối Internet &amp; Máy chủ AI</span>
+                <span class="conflict-status-badge ok" id="chkNetBadge"><i class="fa-solid fa-check"></i> Thông suốt</span>
+              </div>
+              <div class="conflict-item-text" id="chkNetDesc">Đường truyền tới máy chủ Google AI thông suốt, không bị chặn bởi tường lửa hay mạng yếu.</div>
+            </div>
+          </div>
+
+          <!-- Item 6: Ổ cứng SSD/HDD I/O -->
+          <div class="conflict-item" id="chkDiskItem">
+            <div class="conflict-item-icon"><i class="fa-solid fa-hard-drive"></i></div>
+            <div class="conflict-item-body">
+              <div class="conflict-item-head">
+                <span class="conflict-item-title">Tốc độ đọc file từ Ổ cứng (SSD/HDD)</span>
+                <span class="conflict-status-badge ok" id="chkDiskBadge"><i class="fa-solid fa-check"></i> Ổ cứng mượt</span>
+              </div>
+              <div class="conflict-item-text" id="chkDiskDesc">Tốc độ đọc ổ cứng rất nhanh, nạp video vào màn hình ngay lập tức mà không phải chờ.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Khuyến nghị khi có xung đột -->
+        <div id="conflictTipsBox" class="conflict-tips-box">
+          <div class="tips-title"><i class="fa-solid fa-lightbulb"></i> Mẹo nhỏ giúp ứng dụng hoạt động nhanh và mượt mà nhất:</div>
+          <ul class="tips-list" id="conflictTipsList">
+            <li><b>Nếu camera không lên hình:</b> Hãy kiểm tra xem bạn có đang mở Zoom, Google Meet hoặc Zalo không và đóng các ứng dụng đó.</li>
+            <li><b>Để xem video mượt nhất:</b> Đảm bảo trình duyệt đã bật tính năng "Sử dụng chế độ tăng tốc phần cứng" trong Cài đặt của trình duyệt Chrome/Edge.</li>
+            <li><b>Khi phân tích video lớn:</b> Đóng bớt các tab trình duyệt không dùng để máy tính tập trung bộ nhớ RAM cho AI xử lý nhanh hơn.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Chatbot -->
+    <section class="page" id="page-chat">
+      <div class="breadcrumb">Trang chủ <i class="fa-solid fa-angle-right"></i> <span>Chatbot</span></div>
+      <h1 class="page-title">Chatbot</h1>
+
+      <div class="row">
+        <div class="col-8">
+          <div class="card chat-card">
+            <div class="card-head">
+              <h2>Hỏi đáp về video</h2>
+              <div class="card-tools">
+                <button id="btnChatClear" class="btn btn-outline btn-sm" type="button" data-tooltip="Xoá toàn bộ tin nhắn trò chuyện">
+                  <i class="fa-solid fa-trash-can"></i> Xoá hội thoại
+                </button>
+              </div>
+            </div>
+            <div id="chatMessages" class="chat-messages">
+              <div class="chat-empty">
+                <i class="fa-regular fa-comments"></i>
+                <div>Phân tích video hoặc bật camera trước, sau đó đặt câu hỏi về những gì AI đã nhận diện.</div>
+              </div>
+            </div>
+            <div class="chat-suggestions">
+              <span class="chat-suggestions-label"><i class="fa-regular fa-lightbulb"></i> Gợi ý câu hỏi</span>
+              <div class="suggest-list" id="chatSuggest">
+                <button type="button">Có hành vi nào nguy hiểm hoặc bất thường không?<i class="fa-solid fa-angle-right"></i></button>
+                <button type="button">Có bao nhiêu người trong video?<i class="fa-solid fa-angle-right"></i></button>
+                <button type="button">Người mặc áo đỏ đang làm gì?<i class="fa-solid fa-angle-right"></i></button>
+                <button type="button">Ai đang dùng điện thoại?<i class="fa-solid fa-angle-right"></i></button>
+                <button type="button">Tóm tắt các hành vi theo thời gian<i class="fa-solid fa-angle-right"></i></button>
+              </div>
+            </div>
+            <form id="chatForm" class="chat-form">
+              <input id="chatInput" placeholder="Nhập câu hỏi" autocomplete="off">
+              <button class="btn btn-primary" type="submit" data-tooltip="Gửi câu hỏi tới AI">
+                <i class="fa-solid fa-paper-plane"></i> Gửi
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <div class="col-4">
+          <div class="card">
+            <div class="card-head">
+              <h2>Chọn nguồn dữ liệu</h2>
+            </div>
+            <div class="pills" id="chatSource">
+              <button class="pill" data-source="both" type="button">Video và camera</button>
+              <button class="pill" data-source="video" type="button">Chỉ video</button>
+              <button class="pill" data-source="camera" type="button">Chỉ camera</button>
+            </div>
+            <dl class="info-list">
+              <dt data-group="video">Video</dt><dd data-group="video" id="ctxVideo">Chưa có</dd>
+              <dt data-group="video">Số người</dt><dd data-group="video" id="ctxPersons">0</dd>
+              <dt data-group="video">Số hành vi</dt><dd data-group="video" id="ctxEvents">0</dd>
+              <dt data-group="camera">Nhật ký camera</dt><dd data-group="camera" id="ctxCamera">0 mục</dd>
+            </dl>
+            <p class="text-muted">Chatbot phản hồi tự động dựa trên AI và có thể mắc sai sót.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Cài đặt -->
+    <section class="page" id="page-settings">
+      <div class="breadcrumb">Trang chủ <i class="fa-solid fa-angle-right"></i> <span>Cài đặt</span></div>
+      <h1 class="page-title">Cài đặt</h1>
+
+      <div class="row row-stretch">
+        <div class="col-7">
+          <div class="card">
+            <div class="card-head">
+              <h2>Kết nối Gemini API</h2>
+            </div>
+
+            <div class="form-row">
+              <label for="apiKey">API key <span class="req">*</span></label>
+              <div class="form-field">
+                <div class="input-group">
+                  <input type="text" id="apiKey" placeholder="Dán API key" autocomplete="off" spellcheck="false">
+                  <button id="btnToggleKey" class="btn-icon" type="button" title="Hiện / ẩn">
+                    <i class="fa-regular fa-eye"></i>
+                  </button>
+                </div>
+                <small>Key chỉ lưu trong trình duyệt này, không nằm trong mã nguồn.</small>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <label for="model">Model</label>
+              <div class="form-field">
+                <div class="input-group">
+                  <select id="model"></select>
+                  <button id="btnLoadModels" class="btn btn-outline" type="button">
+                    <i class="fa-solid fa-list"></i> Tải danh sách
+                  </button>
+                </div>
+                <small>Nên dùng model Flash hoặc Flash-Lite, thuộc gói miễn phí.</small>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <label></label>
+              <div class="form-field actions">
+                <button id="btnSaveSettings" class="btn btn-primary" type="button">
+                  <i class="fa-solid fa-floppy-disk"></i> Lưu lại
+                </button>
+                <span id="settingsStatus" class="status"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-5">
+          <div class="card">
+            <div class="card-head">
+              <h2>Cách lấy API key</h2>
+            </div>
+            <ol class="steps">
+              <li><span>Vào <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> và đăng nhập tài khoản Google.</span></li>
+              <li><span>Bấm <b>Create API key</b>, sao chép chuỗi key vừa tạo.</span></li>
+              <li><span>Dán vào ô API key bên trái, bấm <b>Lưu lại</b>.</span></li>
+              <li><span>Bấm <b>Tải danh sách</b> để kiểm tra key và chọn model.</span></li>
+            </ol>
+            <p class="text-muted">Gói miễn phí không cần thẻ thanh toán, có giới hạn số lượt gọi mỗi phút và mỗi ngày. Nếu thấy thông báo "Vượt hạn mức miễn phí" thì đợi một lúc hoặc chuyển sang model Flash-Lite.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- Modal xem ảnh chụp phóng to cho Camera Realtime -->
+<div id="imageModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modalImgTitle">
+  <div class="modal-container">
+    <div class="modal-head">
+      <div class="modal-title">
+        <i class="fa-solid fa-camera"></i> <span id="modalImgTitle">Ảnh chụp camera</span>
+      </div>
+      <button id="modalClose" class="modal-close" type="button" aria-label="Đóng" data-tooltip="Đóng (Esc)">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-img-wrap">
+        <img id="modalImg" src="" alt="Ảnh chụp camera lớn">
+      </div>
+      <div id="modalImgDesc" class="modal-desc"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Consent Popup: ĐIỀU KHOẢN SỬ DỤNG VÀ CHÍNH SÁCH QUYỀN RIÊNG TƯ -->
+<div id="consentModal" class="consent-modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="consentModalTitle">
+  <div class="consent-modal-container">
+    <div class="consent-modal-head">
+      <div class="consent-modal-title" id="consentModalTitle">
+        <span>ĐIỀU KHOẢN SỬ DỤNG VÀ CHÍNH SÁCH QUYỀN RIÊNG TƯ</span>
+      </div>
+      <button id="consentModalClose" class="consent-modal-close" type="button" aria-label="Đóng" title="Đóng">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <div class="consent-modal-body" id="consentModalBody">
+      <!-- Quick navigation chips -->
+      <div class="consent-nav-chips">
+        <a href="#consent-part1" class="consent-chip">Phần 1: Điều khoản sử dụng</a>
+        <a href="#consent-part2" class="consent-chip">Phần 2: Chính sách quyền riêng tư</a>
+      </div>
+
+      <!-- Introduction box -->
+      <div class="consent-intro-box">
+        <div class="consent-badge"><i class="fa-solid fa-graduation-cap"></i> Nhóm 01 · Hệ điều hành · HCMUE</div>
+        <p><strong>Trang web “Phân tích, nhận diện hành vi thông qua video”</strong> là đồ án học phần Hệ điều hành, Khoa Công nghệ Thông tin, Trường Đại học Sư phạm TP. Hồ Chí Minh. Trang web phục vụ mục đích học tập, không phải dịch vụ thương mại. Khi truy cập và sử dụng, bạn đồng ý với các điều khoản dưới đây.</p>
+      </div>
+
+      <!-- PHẦN 1 -->
+      <section class="consent-section" id="consent-part1">
+        <h3 class="consent-sec-title">
+          <span class="sec-num">PHẦN 1</span> ĐIỀU KHOẢN SỬ DỤNG
+        </h3>
+
+        <div class="consent-block">
+          <h4 class="consent-sub-title">1. Điều kiện sử dụng</h4>
+          <ul class="consent-list">
+            <li>Bạn tự cung cấp API key Google Gemini của mình và chịu trách nhiệm bảo quản key.</li>
+            <li>Bạn chủ động cấp quyền camera khi muốn sử dụng tính năng nhận diện thời gian thực (realtime); dung lượng video tải lên tối đa là 15MB.</li>
+            <li>Bạn cam kết có quyền hợp pháp đối với video, hình ảnh sử dụng và đã nhận được sự đồng ý của những cá nhân xuất hiện trong đó.</li>
+          </ul>
+        </div>
+
+        <div class="consent-block consent-block-prohibited">
+          <h4 class="consent-sub-title text-danger">2. Hành vi bị cấm</h4>
+          <ul class="consent-list list-prohibited">
+            <li>Theo dõi, ghi hình người khác khi chưa được sự đồng ý hoặc xâm phạm đời tư của họ.</li>
+            <li>Tải lên nội dung vi phạm pháp luật, hoặc nội dung có hình ảnh trẻ em khi chưa có sự đồng ý của cha mẹ/người giám hộ hợp pháp.</li>
+            <li>Sử dụng kết quả phân tích để kết luận, gán nhãn hay phân biệt đối xử với bất kỳ cá nhân cụ thể nào.</li>
+            <li>Thực hiện các hành vi tấn công, làm quá tải trang web hoặc lạm dụng Gemini API.</li>
+          </ul>
+        </div>
+
+        <div class="consent-block consent-block-warning">
+          <h4 class="consent-sub-title text-warning">3. Giới hạn của kết quả AI và Miễn trừ trách nhiệm</h4>
+          <ul class="consent-list">
+            <li>Kết quả nhận diện do AI tạo ra nên có thể xảy ra sai sót (nhầm đối tượng, bỏ sót hành vi, sai thời điểm hoặc sai bản chất hành vi).</li>
+            <li>Kết quả chỉ mang tính chất tham khảo, tuyệt đối không dùng làm căn cứ xử phạt, tuyển dụng, giám sát an ninh hay đưa ra các quyết định ảnh hưởng đến quyền lợi của người khác.</li>
+            <li>Trang web được cung cấp theo nguyên trạng (“as-is”). Nhóm thực hiện không chịu trách nhiệm đối với các thiệt hại phát sinh từ việc sử dụng kết quả AI, sự cố từ dịch vụ Google Gemini, gián đoạn kết nối mạng hoặc việc người dùng vi phạm điều khoản.</li>
+            <li>Gói miễn phí của Gemini có giới hạn lượt gọi theo phút và theo ngày, do đó quá trình phân tích đôi lúc có thể bị gián đoạn.</li>
+          </ul>
+        </div>
+
+        <div class="consent-block">
+          <h4 class="consent-sub-title">4. Sở hữu trí tuệ và Thay đổi điều khoản</h4>
+          <ul class="consent-list">
+            <li>Mã nguồn, giao diện và tài liệu thuộc quyền sở hữu của nhóm thực hiện và Trường Đại học Sư phạm TP. Hồ Chí Minh; logo thuộc Khoa Công nghệ Thông tin.</li>
+            <li>Dữ liệu video, hình ảnh bạn tải lên vẫn thuộc quyền sở hữu của bạn.</li>
+            <li>Điều khoản này có thể được cập nhật và có hiệu lực ngay khi đăng tải. Việc bạn tiếp tục sử dụng trang web đồng nghĩa với việc chấp nhận các thay đổi đó.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- PHẦN 2 -->
+      <section class="consent-section" id="consent-part2">
+        <h3 class="consent-sec-title">
+          <span class="sec-num">PHẦN 2</span> CHÍNH SÁCH QUYỀN RIÊNG TƯ
+        </h3>
+
+        <div class="consent-block">
+          <h4 class="consent-sub-title">1. Dữ liệu được xử lý</h4>
+          <p class="consent-desc">Trang web hoạt động hoàn toàn phía trình duyệt (client-side), không có máy chủ lưu trữ riêng và không yêu cầu tạo tài khoản. Dữ liệu chỉ được xử lý tạm thời để phục vụ các chức năng bạn yêu cầu:</p>
+          <div class="consent-subgrid">
+            <div class="consent-subitem">
+              <div class="subitem-head">Video và hình ảnh</div>
+              <p>Video tải lên và khung hình chụp từ camera (định dạng JPEG, theo chu kỳ 2, 3 hoặc 5 giây) dùng để nhận diện người và hành vi. Camera chỉ bật khi bạn cho phép, không quay video liên tục và không lưu trữ video trên hệ thống.</p>
+            </div>
+            <div class="consent-subitem">
+              <div class="subitem-head">Dữ liệu phiên làm việc</div>
+              <p>Kết quả phân tích, nhật ký camera (kèm ảnh thu nhỏ) và lịch sử hội thoại chatbot chỉ được lưu tạm trong bộ nhớ phiên hiện tại của trình duyệt.</p>
+            </div>
+            <div class="consent-subitem">
+              <div class="subitem-head">Cấu hình cá nhân</div>
+              <p>API key và tên model được lưu cục bộ trong localStorage của trình duyệt trên thiết bị của bạn.</p>
+            </div>
+            <div class="consent-subitem">
+              <div class="subitem-head">Thông số phần cứng</div>
+              <p>Các chỉ số CPU, GPU, RAM, FPS tại mục Giám sát hệ thống được đo trực tiếp trên thiết bị của bạn và hoàn toàn không gửi ra bên ngoài.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="consent-block">
+          <h4 class="consent-sub-title">2. Chia sẻ dữ liệu với bên thứ ba</h4>
+          <div class="consent-third-party">
+            <div class="tp-item">
+              <strong>Google Gemini API:</strong> Video, khung hình camera, kết quả phân tích, nhật ký và câu hỏi chatbot được gửi trực tiếp từ trình duyệt của bạn tới máy chủ của Google thông qua API key cá nhân. Việc Google xử lý và lưu giữ dữ liệu tuân theo chính sách của Google và nằm ngoài tầm kiểm soát của nhóm thực hiện. Vui lòng không tải lên dữ liệu nhạy cảm hoặc thông tin định danh cá nhân nếu bạn không muốn Google tiếp nhận.
+            </div>
+            <div class="tp-item">
+              <strong>Dịch vụ khác:</strong> Các thư viện giao diện như Font Awesome và Google Fonts được tải qua CDN có thể ghi nhận địa chỉ IP của bạn theo cơ chế hoạt động chung của internet.
+            </div>
+            <div class="tp-item highlight-commitment">
+              <strong>Nhóm xin cam kết</strong> KHÔNG thu thập, mua bán, cho thuê hay chia sẻ dữ liệu của bạn với bất kỳ bên thứ ba nào khác.
+            </div>
+          </div>
+        </div>
+
+        <div class="consent-block">
+          <h4 class="consent-sub-title">3. Lưu trữ và Bảo mật</h4>
+          <ul class="consent-list">
+            <li>Toàn bộ dữ liệu phiên làm việc sẽ tự động bị xóa khi bạn đóng tab hoặc tải lại trang (ngoại trừ các file JSON do bạn chủ động xuất về máy và tự bảo quản).</li>
+            <li><strong>Khuyến cáo:</strong> Hãy nhấn xóa API key trên trang web sau khi sử dụng xong, đặc biệt khi dùng máy tính công cộng hoặc thiết bị dùng chung.</li>
+            <li>Dữ liệu truyền tải tới Google Gemini được mã hóa qua giao thức HTTPS, tuy nhiên không có hệ thống truyền dữ liệu nào trên internet đảm bảo an toàn tuyệt đối 100%.</li>
+          </ul>
+        </div>
+
+        <div class="consent-block">
+          <h4 class="consent-sub-title">4. Quyền của người dùng và Thông tin liên hệ</h4>
+          <p class="consent-desc">Bạn có toàn quyền tắt camera, xóa kết quả phân tích, xóa nhật ký, xóa API key hoặc ngừng sử dụng trang web bất cứ lúc nào mà không phát sinh bất kỳ ràng buộc nào.</p>
+          <div class="consent-law-note">
+            <i class="fa-solid fa-book-bookmark text-primary"></i>
+            <span>Chính sách này được xây dựng dựa trên tinh thần tuân thủ pháp luật Việt Nam về bảo vệ dữ liệu cá nhân (bao gồm Nghị định 13/2023/NĐ-CP).</span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Modal Footer with Agreement checkbox and Actions -->
+    <div class="consent-modal-foot">
+      <div class="consent-agreement-check">
+        <label class="consent-check-label">
+          <input type="checkbox" id="consentAgreeCheckbox">
+          <span>Tôi đã đọc, hiểu rõ và đồng ý với <b>Điều khoản sử dụng</b> và <b>Chính sách quyền riêng tư</b>.</span>
+        </label>
+      </div>
+      <div class="consent-foot-actions">
+        <button id="btnConsentDecline" class="btn btn-outline btn-consent-decline" type="button">
+          <i class="fa-solid fa-xmark"></i> Từ chối
+        </button>
+        <button id="btnConsentAccept" class="btn btn-primary btn-consent-accept" type="button">
+          <i class="fa-solid fa-check"></i> Tôi đồng ý và tiếp tục
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Floating Tooltip Container -->
+<div id="appTooltip" class="app-tooltip"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
