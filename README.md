@@ -45,12 +45,13 @@ Thư viện giao diện tải qua CDN: Font Awesome 6.5.2, Google Fonts (Be Viet
 ## Cài đặt và chạy
 
 1. **Khởi chạy OS Agent (khuyến nghị để đọc số liệu phần cứng thật):**
-   - Trên Windows: chạy trực tiếp `run_agent.bat` (tự cài `psutil` và mở `system_agent.py`).
-   - Hoặc chạy thủ công:
-     ```bash
+   - Trên Windows: nhấp đúp hoặc chạy trực tiếp `run_agent.bat` từ PowerShell (`.\run_agent.bat`) để tự động kiểm tra thư viện trong `requirements.txt` và mở `system_agent.py`.
+   - Hoặc chạy thủ công trên Windows PowerShell:
+     ```powershell
      pip install -r requirements.txt
      python system_agent.py
      ```
+   > **Lưu ý:** Không gõ `bash` trước khi chạy nếu muốn lấy số liệu trực tiếp của máy thật Windows.
 2. **Mở trang web qua localhost** (bắt buộc dùng `localhost` hoặc HTTPS để trình duyệt cấp quyền Camera):
    - Mở thư mục bằng VS Code $\rightarrow$ chuột phải `index.html` $\rightarrow$ **Open with Live Server**, hoặc
    - Chạy `python -m http.server 5500` rồi truy cập `http://localhost:5500`.
